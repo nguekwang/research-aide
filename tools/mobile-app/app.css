@@ -1,0 +1,61 @@
+/* Loaded in every page of a mobile app by tools/mobile_app.py; app.js adds the button and turns
+   the site's header into .app-sidebar. The class beats the site's own element rules for the header.
+   Colours are the system colours of the page's colour scheme (Canvas, CanvasText), so the
+   sidebar follows the site's light and dark theme without knowing its colour tokens. */
+:root {
+  --app-gap: 12px;
+  --app-button: 44px;
+  --app-sidebar: min(320px, 85vw);
+}
+.app-menu {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: max(var(--app-gap), env(safe-area-inset-top));
+  inset-inline-start: max(var(--app-gap), env(safe-area-inset-left));
+  inline-size: var(--app-button);
+  block-size: var(--app-button);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 1px solid GrayText;
+  border-radius: 50%;
+  background: Canvas;
+  color: CanvasText;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-menu span {
+  display: block;
+  inline-size: 18px;
+  block-size: 2px;
+  background: currentColor;
+}
+.app-sidebar {
+  position: fixed;
+  margin: 0;
+  height: auto;
+  display: block;
+  z-index: 999;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--app-sidebar);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: calc(max(var(--app-gap), env(safe-area-inset-top)) + var(--app-button) + var(--app-gap))
+    var(--app-gap) max(var(--app-gap), env(safe-area-inset-bottom));
+  border-inline-end: 1px solid GrayText;
+  background: Canvas;
+  color: CanvasText;
+}
+.app-sidebar[hidden] {
+  display: none;
+}
+/* Room above the page for the floating button, so it covers none of the page. */
+body {
+  padding-block-start: calc(max(var(--app-gap), env(safe-area-inset-top)) + var(--app-button));
+}
