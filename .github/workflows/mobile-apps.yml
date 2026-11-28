@@ -3,7 +3,8 @@
 # app ships with tools/mobile_app.py (leaving out what only the site needs, hiding the header and
 # moving the settings into a sidebar), and puts them into the native code of each app repository:
 #
-#   Android: <android-repo> holds a Gradle project; the pages go to app/src/main/assets/site/.
+#   Android: <android-repo> holds a Gradle project (its version in .gradle-version); the pages go
+#            to app/src/main/assets/site/.
 #   iOS:     <ios-repo> holds an XcodeGen project.yml; the pages go to site/ next to it.
 #
 # The apps are built unsigned, for testing, and uploaded as the artifacts "android" and "ios".
@@ -117,10 +118,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # The app repository keeps no Gradle wrapper; .gradle-version there names the version.
+      - id: gradle
+        run: echo "version=$(cat .gradle-version)" >> "$GITHUB_OUTPUT"
       - uses: gradle/actions/setup-gradle@v5
         with:
-          # No Gradle wrapper is kept in the app repository; this version runs its build.
-          gradle-version: "8.14.3"
+          gradle-version: ${{ steps.gradle.outputs.version }}
       - run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v7
         with:
