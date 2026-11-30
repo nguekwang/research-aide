@@ -1,0 +1,155 @@
+# Shared workflow: build a site's Android and iOS apps from the site (.claude/rules/mobile-apps.md).
+# The site's workflow calls it on every push to main. It builds the site, turns it into the pages an
+# app ships with tools/mobile_app.py (leaving out what only the site needs, hiding the header and
+# moving the settings into a sidebar), and puts them into the native code of each app repository:
+#
+#   Android: <android-repo> holds a Gradle project (its version in .gradle-version); the pages go
+#            to app/src/main/assets/site/.
+#   iOS:     <ios-repo> holds an XcodeGen project.yml; the pages go to site/ next to it.
+#
+# The apps are built unsigned, for testing, and uploaded as the artifacts "android" and "ios".
+name: mobile-apps
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: Shell commands that build the site.
+        type: string
+        required: true
+      site-dir:
+        description: Directory the build writes the site into.
+        type: string
+        default: _site
+      python-version:
+        type: string
+        default: "3.12"
+      drop:
+        description: Files only the site needs, one per line, relative to the site root (such as 404.html).
+        type: string
+        default: ""
+      header:
+        description: CSS selector of the site's header, hidden in the apps.
+        type: string
+        required: true
+      settings:
+        description: CSS selector of the settings (theme, language) moved into the sidebar.
+        type: string
+        required: true
+      menu-label:
+        description: Accessible name of the floating menu button.
+        type: string
+        required: true
+      android-repo:
+        description: owner/name of the public Android repository.
+        type: string
+        required: true
+      ios-repo:
+        description: owner/name of the public iOS repository.
+        type: string
+        required: true
+      artifact:
+        description: >-
+          Name of an artifact uploaded by an earlier job of the calling run, downloaded before the
+          build (as in pages-with-previews.yml). Empty for none.
+        type: string
+        default: ""
+      artifact-path:
+        description: Directory the artifact is downloaded into, relative to the repository root.
+        type: string
+        default: _build-input
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: nguekwang/research-aide
+          path: .research-aide
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+      - if: inputs.artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ inputs.artifact-path }}
+      - name: Build the site
+        run: ${{ inputs.build }}
+      - name: Turn the site into the app's pages
+        env:
+          SITE_DIR: ${{ inputs.site-dir }}
+          DROP: ${{ inputs.drop }}
+          HEADER: ${{ inputs.header }}
+          SETTINGS: ${{ inputs.settings }}
+          MENU_LABEL: ${{ inputs.menu-label }}
+        run: |
+          args=()
+          while IFS= read -r f; do
+            if [ -n "$f" ]; then args+=(--drop "$f"); fi
+          done <<< "$DROP"
+          python3 .research-aide/tools/mobile_app.py "$SITE_DIR" "${args[@]}" \
+            --header "$HEADER" --settings "$SETTINGS" --menu-label "$MENU_LABEL"
+          tar -C "$SITE_DIR" -cf app-pages.tar .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-pages
+          path: app-pages.tar
+          retention-days: 1
+
+  android:
+    needs: pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.android-repo }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-pages
+      - run: mkdir -p app/src/main/assets/site && tar -C app/src/main/assets/site -xf app-pages.tar && rm app-pages.tar
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The app repository keeps no Gradle wrapper; .gradle-version there names the version.
+      - id: gradle
+        run: echo "version=$(cat .gradle-version)" >> "$GITHUB_OUTPUT"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: ${{ steps.gradle.outputs.version }}
+      - run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: app/build/outputs/apk/debug/*.apk
+
+  ios:
+    needs: pages
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.ios-repo }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-pages
+      - run: mkdir -p site && tar -C site -xf app-pages.tar && rm app-pages.tar
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build for the simulator, unsigned
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry ../../../../App.app.zip App.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: App.app.zip
