@@ -1,11 +1,12 @@
 # Shared workflow: build a site's Android and iOS apps from the site (.claude/rules/mobile-apps.md).
 # The site's workflow calls it on every push to main. It builds the site, turns it into the pages an
 # app ships with tools/mobile_app.py (leaving out what only the site needs, hiding the header and
-# moving the settings into a sidebar), and puts them into the native code of each app repository:
+# moving the settings into a sidebar) packed into one file, site.pack, and puts that file into the
+# native code of each app repository:
 #
-#   Android: <android-repo> holds a Gradle project (its version in .gradle-version); the pages go
-#            to app/src/main/assets/site/.
-#   iOS:     <ios-repo> holds an XcodeGen project.yml; the pages go to site/ next to it.
+#   Android: <android-repo> holds a Gradle project (its version in .gradle-version); the pack goes
+#            to app/src/main/assets/site.pack.
+#   iOS:     <ios-repo> holds an XcodeGen project.yml; the pack goes to site/site.pack next to it.
 #
 # The apps are built unsigned, for testing, and uploaded as the artifacts "android" and "ios".
 name: mobile-apps
@@ -94,12 +95,12 @@ jobs:
             if [ -n "$f" ]; then args+=(--drop "$f"); fi
           done <<< "$DROP"
           python3 .research-aide/tools/mobile_app.py "$SITE_DIR" "${args[@]}" \
-            --header "$HEADER" --settings "$SETTINGS" --menu-label "$MENU_LABEL"
-          tar -C "$SITE_DIR" -cf app-pages.tar .
+            --header "$HEADER" --settings "$SETTINGS" --menu-label "$MENU_LABEL" \
+            --pack site.pack
       - uses: actions/upload-artifact@v7
         with:
           name: app-pages
-          path: app-pages.tar
+          path: site.pack
           retention-days: 1
 
   android:
@@ -113,7 +114,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: app-pages
-      - run: mkdir -p app/src/main/assets/site && tar -C app/src/main/assets/site -xf app-pages.tar && rm app-pages.tar
+      - run: mkdir -p app/src/main/assets && mv site.pack app/src/main/assets/
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -141,7 +142,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: app-pages
-      - run: mkdir -p site && tar -C site -xf app-pages.tar && rm app-pages.tar
+      - run: mkdir -p site && mv site.pack site/
       - run: brew install xcodegen && xcodegen generate
       - name: Build for the simulator, unsigned
         run: |
