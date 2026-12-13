@@ -14,6 +14,7 @@ CONFIG = {
     "profile_ref": "test",
     "font_source": {"file": "style.css", "property": "--font"},
     "font_sizes": {"file": "style.css", "properties": ["--size-l", "--size-m", "--size-s"]},
+    "line_widths": {"file": "style.css", "border": "--line", "focus": "--ring"},
 }
 
 
@@ -30,7 +31,8 @@ def check(files):
 
 
 BASE_CSS = (
-    ":root { --font: Arial; --size-l: 32px; --size-m: 20px; --size-s: 16px; } "
+    ":root { --font: Arial; --size-l: 32px; --size-m: 20px; --size-s: 16px; --line: 1px; "
+    "--ring: 2px; } "
     "body { overflow-wrap: anywhere; color: #000; font-size: var(--size-s); }"
 )
 
@@ -105,8 +107,42 @@ class DesignCheck(unittest.TestCase):
         self.assertEqual(len(found), 5, found)
         self.assertTrue(any("--size-s defined outside" in p for p in found))
 
+    def test_line_widths(self):
+        css = BASE_CSS + (
+            "a { border: var(--line) solid #000; outline: var(--line) solid #000; } "
+            "b { border: 0; border-top: none; outline: none; "
+            "border-inline-start-width: var(--line); } "
+            "i { border: calc(var(--line) * var(--grow)) dashed var(--muted); "
+            "outline-offset: 2px; } "
+            "u { border-radius: 5px; border-top-style: dashed; border-color: #000; } "
+            "a:focus-visible { outline: var(--ring) solid #000; border: var(--line) solid; } "
+            "p { border: 1px solid #000; } q { outline: 3px solid #000; } "
+            "s { border-bottom: solid #000; } em { border-width: thin; } "
+            "dl { border-inline-start: 2px solid var(--line-colour); } "
+            "dt { outline: var(--ring) solid #000; } "
+            "dd:focus-visible { outline: var(--line) solid; }"
+        )
+        js = "el.style.border = 'var(--line) solid'; other.style.outlineWidth = '2px';"
+        problems = check({"style.css": css, "a.css": ":root { --line: 2px; }", "a.js": js})
+        found = problems["look-line-widths"]
+        self.assertEqual(len(found), 9, found)
+        self.assertTrue(any("--line defined outside" in p for p in found))
+
+    def test_line_widths_must_be_defined(self):
+        site_css = (
+            ":root { --font: Arial; --size-l: 32px; --size-m: 20px; --size-s: 16px; "
+            "--line: 1px; } "
+            "body { overflow-wrap: anywhere; }"
+        )
+        self.assertEqual(
+            check({"style.css": site_css})["look-line-widths"], ["style.css: --ring not defined"]
+        )
+
     def test_font_sizes_must_be_three_and_defined(self):
-        site_css = ":root { --font: Arial; --size-l: 32px; } body { overflow-wrap: anywhere; }"
+        site_css = (
+            ":root { --font: Arial; --size-l: 32px; --line: 1px; --ring: 2px; } "
+            "body { overflow-wrap: anywhere; }"
+        )
         found = check({"style.css": site_css})["look-three-sizes"]
         self.assertEqual(
             sorted(found), ["style.css: --size-m not defined", "style.css: --size-s not defined"]

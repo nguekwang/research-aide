@@ -113,6 +113,12 @@
       "check": "design_check"
     },
     {
+      "id": "look-line-widths",
+      "skill": "web-design: look",
+      "rule": "Two line widths only: every border and outline (frames, dividers, hover and selection) uses the border width, and the keyboard focus outline (:focus rules) the focus width, each a custom property named in line_widths in design-check.json and defined in its file; no other width is written.",
+      "check": "design_check"
+    },
+    {
       "id": "look-cjk-letter-spacing",
       "skill": "web-design: look",
       "rule": "No letter-spacing on Japanese, Chinese or Korean text.",
