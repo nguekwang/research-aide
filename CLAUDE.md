@@ -36,7 +36,7 @@ Shared instructions for every repository of Matsuura Yoshihiro (the owner): the 
 - `web-browsers.md`: websites work in Chromium, Firefox and WebKit (Safari) on phones and computers.
 - `no-guide.md`: every feature of a site or tool can be used from the first visit, without a guide, tour or help text.
 - `browser-check.md`: the check every website runs for that in CI, and its setup (shared workflow `.github/workflows/browser-check.yml`).
-- `web-security.md`: escaping, no inline scripts or styles, the policies every page carries, the headers to send where the host allows, no forms that send visitor data.
+- `web-security.md`: escaping, no inline scripts or styles, links to other sites in a new tab, the policies every page carries, the headers to send where the host allows, no forms that send visitor data.
 - `generated-values.md`: counts, lists and other values a rule can compute are built by CI, never written by hand.
 - `readable-code.md`: one value, one place (no copies across files or languages), names by meaning, formatter, linter and a copy check in CI.
 - `simple-structure.md`: keep every repository's structure as simple and loosely coupled as possible; parts depend on each other only through what they publish; no unused code.
