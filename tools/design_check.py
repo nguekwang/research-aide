@@ -37,6 +37,18 @@ MONOTONE = {"white": "#ffffff", "black": "#000000", "grey": "#666666"}
 # paragraph text.
 FONT_SIZE_COUNT = 3
 
+# Properties that set a line's width: the border and outline shorthands and their -width parts.
+BORDER_PROP = re.compile(
+    r"(border(-(top|right|bottom|left|inline|block)(-(start|end))?)?|outline)(-width)?"
+)
+# A line style keyword: a border or outline with a style but no width is drawn "medium" (3px).
+LINE_STYLE = re.compile(
+    r"(?<![\w-])(solid|dashed|dotted|double|groove|ridge|inset|outset|auto)(?![\w-])"
+)
+# A width written as a number or keyword instead of the border width property.
+LINE_WIDTH = re.compile(r"(?<![\w#-])(\d*\.?\d+[a-z%]*|thin|medium|thick)(?![\w-])", re.I)
+BORDER_SCRIPT = re.compile(r"\.style\.(border\w*|outline(?:Width)?)\s*=\s*([^;\n]+)")
+
 # Problems listed per rule in summary.md; the rest are counted.
 SHOWN_PER_RULE = 30
 
@@ -257,6 +269,7 @@ class Site:
                     if not ("var(" in v or v.startswith(("inherit", "initial", "unset"))):
                         self.problem("look-one-font", where, f"{selector} {{{decl.strip()}}}")
                 self.check_font_size(where, selector, prop, value, sizes)
+                self.check_line_width(where, selector, prop, value)
                 if prop == font.get("property") and not (where == font.get("file")):
                     self.problem(
                         "look-one-font", where, f"{prop} defined outside {font.get('file')}"
@@ -314,6 +327,38 @@ class Site:
             else:
                 self.sizes_defined.add(prop)
 
+    def check_line_width(self, where, selector, prop, value):
+        """Every border and outline width is one of the two line width properties (line_widths):
+        the border width, and the focus width for outlines in :focus rules."""
+        widths = self.config.get("line_widths", {})
+        tokens = {widths.get("border"), widths.get("focus")} - {None}
+        if prop in tokens:
+            if where != widths.get("file"):
+                self.problem(
+                    "look-line-widths", where, f"{prop} defined outside {widths.get('file')}"
+                )
+            else:
+                self.line_widths_defined.add(prop)
+            return
+        if not BORDER_PROP.fullmatch(prop):
+            return
+        v = value.strip().lower()
+        if v in ("0", "none", "inherit", "initial", "unset"):
+            return
+        focus = ":focus" in selector and prop.startswith("outline")
+        token = widths.get("focus") if focus else widths.get("border")
+        has_token = f"var({token})" in v
+        rest = HEX.sub("", FUNC_COLOUR.sub("", v.replace(f"var({token})", "")))
+        other = [t for t in tokens if f"var({t})" in rest]
+        rest = re.sub(r"var\([^)]*\)", "", rest)
+        numbers = [w for w in LINE_WIDTH.findall(rest) if not re.fullmatch(r"0+(\.0+)?[a-z%]*", w)]
+        if prop.endswith("-width"):
+            wrong = numbers or other or not has_token
+        else:
+            wrong = numbers or other or (LINE_STYLE.search(rest) and not has_token)
+        if wrong:
+            self.problem("look-line-widths", where, f"{selector} {{{prop}: {value.strip()}}}")
+
     # Scripts and drawings.
 
     def check_js(self, where, js):
@@ -325,6 +370,10 @@ class Site:
         for m in FONT_SIZE_SCRIPT.finditer(js):
             if "var(--" not in m.group(1) and "inherit" not in m.group(1):
                 self.problem("look-three-sizes", where, m.group(0).strip())
+        for m in BORDER_SCRIPT.finditer(js):
+            rest = re.sub(r"var\(--[\w-]+\)", "", m.group(2))
+            if any(not re.fullmatch(r"0+", w) for w in LINE_WIDTH.findall(rest)):
+                self.problem("look-line-widths", where, m.group(0).strip())
         for m in FONT_SCRIPT.finditer(js):
             value = (m.group(1) or "").strip()
             if not value or not re.match(r"[\w.]*(siteFont|getPropertyValue|font\b)", value):
@@ -399,6 +448,7 @@ class Site:
     def run(self):
         self.wraps = False
         self.sizes_defined = set()
+        self.line_widths_defined = set()
         for rel, path in self.files(".css"):
             self.check_css(rel, path.read_text(encoding="utf-8"))
         sizes = self.config.get("font_sizes", {})
@@ -412,6 +462,19 @@ class Site:
         for prop in sorted(set(sizes.get("properties", [])) - self.sizes_defined):
             self.problem(
                 "look-three-sizes", sizes.get("file", "stylesheets"), f"{prop} not defined"
+            )
+        widths = self.config.get("line_widths", {})
+        if not (widths.get("border") and widths.get("focus")):
+            self.problem(
+                "look-line-widths",
+                "design-check.json",
+                "line_widths must name the stylesheet, the border width and the focus width",
+            )
+        for prop in sorted(
+            {widths.get("border"), widths.get("focus")} - {None} - self.line_widths_defined
+        ):
+            self.problem(
+                "look-line-widths", widths.get("file", "stylesheets"), f"{prop} not defined"
             )
         if not self.wraps:
             self.problem(
