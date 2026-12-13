@@ -1,0 +1,267 @@
+{
+  "_comment": "The owner's design rules (the account skills web-design and design, and the shared rules in .claude/rules/) as checkable rules, one per line of the skills. tools/design_check.py reads this file. check: \"design_check\" means tools/design_check.py checks it on every built page, stylesheet, script and drawing; \"site\" means each website names its own check for it in its design-check.json (site_checks); \"none\" means a machine cannot decide it, with the reason in why. Rules: .claude/rules/design-check.md.",
+  "rules": [
+    {
+      "id": "text-no-punctuation",
+      "skill": "web-design: wording",
+      "rule": "Text that is not a sentence (page titles, headings, buttons, labels, table headers, placeholders, footer lines) ends with no full stop and holds no comma, in every language.",
+      "check": "design_check"
+    },
+    {
+      "id": "text-sentences-official",
+      "skill": "web-design: wording",
+      "rule": "Sentences follow the official notation of their language.",
+      "check": "none",
+      "why": "Which notation a language's official documents use is a judgement recorded in each site's rule file."
+    },
+    {
+      "id": "text-only-approved",
+      "skill": "web-design: wording",
+      "rule": "No wording the owner did not ask for or approve (descriptions, headings, labels, hints, placeholders such as TBD).",
+      "check": "none",
+      "why": "Whether the owner approved a text is not in the files."
+    },
+    {
+      "id": "text-no-source-names",
+      "skill": "web-design: wording",
+      "rule": "Interface text names no data source (such as WALS, Glottolog, PHOIBLE) outside credits and citations.",
+      "check": "site"
+    },
+    {
+      "id": "text-counts-built",
+      "skill": "web-design: wording",
+      "rule": "Counts and other values shown on a page are filled in by the build, never typed.",
+      "check": "none",
+      "why": "A typed number cannot be told from a built one in the output (shared rule generated-values.md)."
+    },
+    {
+      "id": "text-every-language",
+      "skill": "web-design: wording",
+      "rule": "Every language shows the same texts.",
+      "check": "site"
+    },
+    {
+      "id": "text-title-suffix",
+      "skill": "web-design: wording",
+      "rule": "Every page title ends with the site's title suffix (\" by yoshi\" for the tools; the personal site has none).",
+      "check": "design_check"
+    },
+    {
+      "id": "text-header-suffix",
+      "skill": "web-design: wording",
+      "rule": "The site name in the header ends with \" by yoshi\" (not on the personal site).",
+      "check": "site"
+    },
+    {
+      "id": "text-profile-ref",
+      "skill": "web-design: wording",
+      "rule": "Every link to the personal site from another site carries ?ref=<the site's ref>.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-palette",
+      "skill": "design: colours",
+      "rule": "Only white #ffffff, black #000000, grey #666666 and the site's primary and secondary colours, in both themes (a palette colour seen through, with alpha, counts as that colour). Colours that tell data values apart are listed in the site's design-check.json with the reason.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-no-shadow",
+      "skill": "design: decoration",
+      "rule": "No shadows: box-shadow, text-shadow, drop-shadow() or <feDropShadow>.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-no-gradient",
+      "skill": "design: decoration",
+      "rule": "No gradients: linear-, radial- or conic-gradient(), or <linearGradient> and <radialGradient> in SVG.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-no-emoji",
+      "skill": "design: decoration",
+      "rule": "No emoji in pages or interface scripts.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-symbols-svg",
+      "skill": "web-design: look",
+      "rule": "Symbols (arrows, triangles, stars, crosses, check marks) are SVG drawings, never characters in the interface text.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-logo",
+      "skill": "web-design: look",
+      "rule": "The logo is always the one SVG.",
+      "check": "site"
+    },
+    {
+      "id": "look-download-symbol",
+      "skill": "web-design: look",
+      "rule": "No button or link with the word Download on it: the download symbol, with Download only as its aria-label and title.",
+      "check": "design_check"
+    },
+    {
+      "id": "look-one-font",
+      "skill": "web-design: look",
+      "rule": "One font stack: no style, script or drawing names a font except the stack itself (font_source in design-check.json).",
+      "check": "design_check"
+    },
+    {
+      "id": "look-cjk-letter-spacing",
+      "skill": "web-design: look",
+      "rule": "No letter-spacing on Japanese, Chinese or Korean text.",
+      "check": "none",
+      "why": "Which text a letter-spacing reaches depends on the cascade and the page language at run time; looked at by eye in each interface language before a pull request."
+    },
+    {
+      "id": "look-purposeful-decoration",
+      "skill": "design: decoration",
+      "rule": "No decoration without a purpose; emphasis only where it helps a decision.",
+      "check": "none",
+      "why": "Needs judgement."
+    },
+    {
+      "id": "look-less-information",
+      "skill": "design: amount of information",
+      "rule": "Show only what the visitor uses there; no explanations, notes or repetition.",
+      "check": "none",
+      "why": "Needs judgement."
+    },
+    {
+      "id": "look-approve-colours",
+      "skill": "design: colours",
+      "rule": "A new or changed colour is shown to the owner before and after and approved first.",
+      "check": "none",
+      "why": "A step of the work, not a property of the files; look-palette fails on any colour outside the palette."
+    },
+    {
+      "id": "parts-only-components",
+      "skill": "web-design: parts",
+      "rule": "Pages are built only from the parts in the site's component directory; no page-only class, style or script.",
+      "check": "site"
+    },
+    {
+      "id": "parts-simple",
+      "skill": "web-design: parts",
+      "rule": "Simple and loosely coupled; one job per part; no unused code.",
+      "check": "none",
+      "why": "Needs judgement (shared rule simple-structure.md)."
+    },
+    {
+      "id": "parts-one-value",
+      "skill": "web-design: parts",
+      "rule": "Each value (colour token, length, URL) is defined once.",
+      "check": "site"
+    },
+    {
+      "id": "use-no-guide",
+      "skill": "web-design: easy to use",
+      "rule": "No Get started page, guide, tour or text that explains the interface.",
+      "check": "none",
+      "why": "Whether a text explains the interface needs judgement."
+    },
+    {
+      "id": "use-visible-controls",
+      "skill": "web-design: easy to use",
+      "rule": "Controls are in view and show their result at once.",
+      "check": "none",
+      "why": "Needs judgement."
+    },
+    {
+      "id": "use-state-in-query",
+      "skill": "web-design: easy to use",
+      "rule": "What is shown (view, conditions, selection, position) is in the query string, so it can be shared.",
+      "check": "none",
+      "why": "Which state a page has is not in the files."
+    },
+    {
+      "id": "use-without-js",
+      "skill": "web-design: easy to use",
+      "rule": "Pages can be read without JavaScript.",
+      "check": "none",
+      "why": "Needs a browser with scripts off and judgement of what must be readable."
+    },
+    {
+      "id": "use-icon-label",
+      "skill": "web-design: easy to use",
+      "rule": "A button or link with no text has an aria-label (or aria-labelledby). Checked on the built pages; controls that scripts build are not covered.",
+      "check": "design_check"
+    },
+    {
+      "id": "use-toggle-pressed",
+      "skill": "web-design: easy to use",
+      "rule": "A toggle button has aria-pressed.",
+      "check": "none",
+      "why": "Which button is a toggle is decided by its script."
+    },
+    {
+      "id": "browser-engines",
+      "skill": "web-design: browsers and devices",
+      "rule": "Looks and works the same in Chromium, Firefox and WebKit, at phone and desktop width, light and dark, every language, without sideways scrolling.",
+      "check": "site"
+    },
+    {
+      "id": "browser-control-size",
+      "skill": "web-design: browsers and devices",
+      "rule": "Controls are at least 44 px high.",
+      "check": "none",
+      "why": "Needs the laid-out page; the browser check does not measure it yet."
+    },
+    {
+      "id": "browser-hover-media",
+      "skill": "web-design: browsers and devices",
+      "rule": "Every :hover rule is inside @media (hover: hover).",
+      "check": "design_check"
+    },
+    {
+      "id": "browser-motion-media",
+      "skill": "web-design: browsers and devices",
+      "rule": "Every transition and animation is inside @media (prefers-reduced-motion: no-preference).",
+      "check": "design_check"
+    },
+    {
+      "id": "browser-wrap",
+      "skill": "web-design: browsers and devices",
+      "rule": "Long words and URLs wrap: overflow-wrap anywhere or break-word on body.",
+      "check": "design_check"
+    },
+    {
+      "id": "safe-no-inline",
+      "skill": "web-design: safety",
+      "rule": "No inline scripts, event handlers or style attributes; nothing loaded from a CDN.",
+      "check": "site"
+    },
+    {
+      "id": "safe-policies",
+      "skill": "web-design: safety",
+      "rule": "Every page carries the Content-Security-Policy and the referrer policy.",
+      "check": "site"
+    },
+    {
+      "id": "safe-external-links",
+      "skill": "web-design: safety",
+      "rule": "Links to other sites open in a new tab with target=\"_blank\" and rel=\"noopener noreferrer\"; links inside the site and mailto: links do not. Checked on the built pages; links that scripts build are not covered.",
+      "check": "design_check"
+    },
+    {
+      "id": "claude-no-dates",
+      "skill": "web-design: writing .claude/ rules",
+      "rule": "No dates in .claude/ (rules hold no change log).",
+      "check": "design_check"
+    },
+    {
+      "id": "claude-no-history",
+      "skill": "web-design: writing .claude/ rules",
+      "rule": "Rules say only what holds now, not what they replaced or how they came about.",
+      "check": "none",
+      "why": "Needs judgement; dates alone are checked by claude-no-dates."
+    },
+    {
+      "id": "claude-short-skills",
+      "skill": "web-design: writing .claude/ rules",
+      "rule": "SKILL.md stays short; details go in references/.",
+      "check": "none",
+      "why": "No length is set."
+    }
+  ]
+}

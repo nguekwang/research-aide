@@ -1,0 +1,52 @@
+# Shared workflow for website repositories: build the site and check it against the owner's design
+# rules (tools/design-rules.json) with tools/design_check.py. Fails when a checked rule is broken,
+# or when a rule the site checks itself has no check named in the site's design-check.json.
+# Rules: .claude/rules/design-check.md (with the setup for a new repository).
+name: design-check
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: Shell commands that build the site.
+        type: string
+        required: true
+      site-dir:
+        description: Directory the build writes the site into.
+        type: string
+        default: _site
+      config:
+        description: The site's design-check.json.
+        type: string
+        default: design-check.json
+      python-version:
+        type: string
+        default: "3.12"
+      research-aide-ref:
+        description: Version of research-aide whose tools/design_check.py runs; keep it the same as the ref after @ in "uses".
+        type: string
+        default: main
+permissions:
+  contents: read
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nguekwang/research-aide
+          ref: ${{ inputs.research-aide-ref }}
+          path: .research-aide
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Build the site
+        run: ${{ inputs.build }}
+      - name: Check the design rules
+        env:
+          SITE_DIR: ${{ inputs.site-dir }}
+          CONFIG: ${{ inputs.config }}
+        run: python3 .research-aide/tools/design_check.py --repo . --config "$CONFIG" --site "$SITE_DIR" --out design-check
+      - name: Add the result to the job summary
+        if: always()
+        run: cat design-check/summary.md >> "$GITHUB_STEP_SUMMARY" || true
