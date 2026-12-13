@@ -17,6 +17,7 @@ Rules for every repository of the owner, from the `research-aide` repository. A 
 @rules/web-browsers.md
 @rules/no-guide.md
 @rules/browser-check.md
+@rules/design-check.md
 @rules/web-security.md
 @rules/generated-values.md
 @rules/readable-code.md
