@@ -32,6 +32,7 @@ Shared instructions for every repository of Matsuura Yoshihiro (the owner): the 
 - `profile-links.md`: the `?ref=` parameter on links to the personal site.
 - `pr-previews.md`: a preview of the site on every pull request in website repositories, on Cloudflare Pages (`.github/workflows/cloudflare-previews.yml`) or on GitHub Pages under `/preview/` (`.github/workflows/pages-with-previews.yml`, which also publishes the live site).
 - `languages.md`: every language shows the same thing; notation follows each language's official documents.
+- `punctuation.md`: no punctuation in interface text that is not a sentence (footer lines, buttons, labels, headings).
 - `web-browsers.md`: websites work in Chromium, Firefox and WebKit (Safari) on phones and computers.
 - `no-guide.md`: every feature of a site or tool can be used from the first visit, without a guide, tour or help text.
 - `browser-check.md`: the check every website runs for that in CI, and its setup (shared workflow `.github/workflows/browser-check.yml`).

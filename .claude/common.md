@@ -13,6 +13,7 @@ Rules for every repository of the owner, from the `research-aide` repository. A 
 @rules/profile-links.md
 @rules/pr-previews.md
 @rules/languages.md
+@rules/punctuation.md
 @rules/web-browsers.md
 @rules/no-guide.md
 @rules/browser-check.md
