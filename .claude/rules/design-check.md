@@ -13,7 +13,7 @@ The owner's rule: CI checks every website against the owner's design rules, one 
 
 ## Each website
 
-- `design-check.json` at the repository root: `hosts` (the site's own hosts; links elsewhere must open in a new tab), `palette` (`primary`, and `secondary` where the site has one; white, black and `#666666` are always allowed), `title_suffix` and `profile_ref` (`null` on the personal site), `font_source` (the stylesheet and custom property that hold the one font stack), and `site_checks` (for every `site` rule, the file that checks it, or `{"missing": "<why>"}` while there is none).
+- `design-check.json` at the repository root: `hosts` (the site's own hosts; links elsewhere must open in a new tab), `palette` (`primary`, and `secondary` where the site has one; white, black and `#666666` are always allowed), `title_suffix` and `profile_ref` (`null` on the personal site), `font_source` (the stylesheet and custom property that hold the one font stack), and `site_checks` (for every `site` rule, the file that checks it, or `{"why": "<reason>"}` when the site has no check for it: the rule does not apply there, or the check is still to be written).
 - Optional: `data_colours` (colours that tell data values apart, with `why`; the owner approves each), `data_classes` (classes of elements whose text is quoted data, left out of the text rules), `skip` (globs of data files under the site directory that are not interface), `download_words`.
 - `.github/workflows/design.yml`:
 

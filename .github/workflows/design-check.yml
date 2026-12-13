@@ -31,7 +31,10 @@ jobs:
   design:
     runs-on: ubuntu-latest
     steps:
+      # Full history, for builds that read dates from git (such as a "last updated" footer).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: nguekwang/research-aide

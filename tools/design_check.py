@@ -7,7 +7,7 @@ Reads every rule in tools/design-rules.json and the website's own design-check.j
   - checks every rule marked "design_check" on the built site (pages, stylesheets, scripts,
     drawings) and on the repository's .claude/ folder;
   - for every rule marked "site", checks that design-check.json names the site's own check for it
-    (a file that exists in the repository) or says why the site has none yet ("missing").
+    (a file that exists in the repository) or says why the site has none ({"why": ...}).
 Rules marked "none" are listed with their reason.
 
 Writes summary.md (every rule, how it is checked and its result) and problems.txt (every
@@ -477,6 +477,7 @@ class PageParser(html.parser.HTMLParser):
             and not named
             and not (attrs.get("aria-label") or attrs.get("aria-labelledby"))
             and (tag == "button" or "href" in attrs)
+            and "hidden" not in attrs  # a hidden control gets its text from a script
         ):
             site.problem(
                 "use-icon-label",
@@ -514,7 +515,7 @@ class PageParser(html.parser.HTMLParser):
 
 
 def site_checks(repo, config, rules):
-    """Each rule marked "site" names a check that exists, or why there is none yet."""
+    """Each rule marked "site" names a check that exists, or says why the site has none."""
     failures, notes = {}, {}
     for rule in rules:
         if rule["check"] != "site":
@@ -523,9 +524,10 @@ def site_checks(repo, config, rules):
         if entry is None:
             failures[rule["id"]] = ["design-check.json names no check for it (site_checks)"]
         elif isinstance(entry, dict):
-            notes[rule["id"]] = f"no check yet: {entry['missing']}"
+            notes[rule["id"]] = f"no check: {entry['why']}"
         else:
-            missing = [p for p in entry.split() if "/" in p and not (repo / p).exists()]
+            paths = re.findall(r"[\w.-]+(?:/[\w.-]+)+", entry)
+            missing = [p for p in paths if not (repo / p).exists()]
             if missing:
                 failures[rule["id"]] = [f"{p} does not exist" for p in missing]
             notes[rule["id"]] = entry
