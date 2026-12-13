@@ -107,6 +107,12 @@
       "check": "design_check"
     },
     {
+      "id": "look-three-sizes",
+      "skill": "web-design: look",
+      "rule": "Three font sizes only: large headings, small headings and paragraph text, each a custom property named in font_sizes in design-check.json and defined in its file; every font-size, font shorthand and script-set size uses one of them.",
+      "check": "design_check"
+    },
+    {
       "id": "look-cjk-letter-spacing",
       "skill": "web-design: look",
       "rule": "No letter-spacing on Japanese, Chinese or Korean text.",

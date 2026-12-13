@@ -13,6 +13,7 @@ CONFIG = {
     "title_suffix": " by yoshi",
     "profile_ref": "test",
     "font_source": {"file": "style.css", "property": "--font"},
+    "font_sizes": {"file": "style.css", "properties": ["--size-l", "--size-m", "--size-s"]},
 }
 
 
@@ -28,7 +29,10 @@ def check(files):
         return site.problems
 
 
-BASE_CSS = ":root { --font: Arial; } body { overflow-wrap: anywhere; color: #000; }"
+BASE_CSS = (
+    ":root { --font: Arial; --size-l: 32px; --size-m: 20px; --size-s: 16px; } "
+    "body { overflow-wrap: anywhere; color: #000; font-size: var(--size-s); }"
+)
 
 
 class DesignCheck(unittest.TestCase):
@@ -88,6 +92,25 @@ class DesignCheck(unittest.TestCase):
 
     def test_missing_wrap(self):
         self.assertIn("browser-wrap", check({"style.css": ":root { --font: Arial; }"}))
+
+    def test_three_font_sizes(self):
+        css = BASE_CSS + (
+            "h1 { font-size: var(--size-l); } p { font-size: inherit; } h2 { font-size: 18px; } "
+            "h3 { font: 700 1.2em/1 var(--font); } h4 { font: var(--size-m)/1.1 var(--font); } "
+            "@media (max-width: 700px) { h1 { font-size: clamp(20px, 4vw, 30px); } }"
+        )
+        js = "el.style.fontSize = '12px'; other.style.fontSize = 'var(--size-s)';"
+        problems = check({"style.css": css, "a.css": ":root { --size-s: 14px; }", "a.js": js})
+        found = problems["look-three-sizes"]
+        self.assertEqual(len(found), 5, found)
+        self.assertTrue(any("--size-s defined outside" in p for p in found))
+
+    def test_font_sizes_must_be_three_and_defined(self):
+        site_css = ":root { --font: Arial; --size-l: 32px; } body { overflow-wrap: anywhere; }"
+        found = check({"style.css": site_css})["look-three-sizes"]
+        self.assertEqual(
+            sorted(found), ["style.css: --size-m not defined", "style.css: --size-s not defined"]
+        )
 
 
 if __name__ == "__main__":

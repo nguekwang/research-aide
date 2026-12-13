@@ -33,6 +33,10 @@ RULES_FILE = Path(__file__).with_name("design-rules.json")
 # The monotone part of every palette (the account skill design): white, black and one grey.
 MONOTONE = {"white": "#ffffff", "black": "#000000", "grey": "#666666"}
 
+# Font sizes a site may use (the account skill web-design): large headings, small headings and
+# paragraph text.
+FONT_SIZE_COUNT = 3
+
 # Problems listed per rule in summary.md; the rest are counted.
 SHOWN_PER_RULE = 30
 
@@ -127,6 +131,13 @@ COLOUR_ATTRS = {"fill", "stroke", "color", "stop-color", "flood-color", "lightin
 SHADOW = re.compile(r"box-?shadow|text-?shadow|drop-?shadow|feDropShadow", re.I)
 GRADIENT = re.compile(r"(?:linear|radial|conic)-gradient\s*\(|<(?:linear|radial)Gradient\b", re.I)
 FONT_DECL = re.compile(r"(?<![\w-])font(-family)?\s*:\s*([^;}]+)", re.I)
+# A size in a font shorthand: a length, a percentage or a size keyword.
+FONT_SHORTHAND_SIZE = re.compile(
+    r"(^|\s)([\d.]+(px|r?em|pt|%|vw|vh|ch|ex)|(xx?-|x?x?)?(small|large)|medium|smaller|larger"
+    r"|clamp\(|min\(|max\(|calc\()",
+    re.I,
+)
+FONT_SIZE_SCRIPT = re.compile(r"\.fontSize\s*=\s*([^;\n]+)")
 FONT_SCRIPT = re.compile(r"\.(?:fontFamily|font)\s*=\s*([^;\n]+)|font-family=[\"'][^\"'v$]")
 DATE = re.compile(
     r"\b(?:19|20)\d\d-[01]\d-[0-3]\d\b|\b(?:19|20)\d\d/[01]?\d/[0-3]?\d\b"
@@ -233,6 +244,7 @@ class Site:
         css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
         self.check_decoration(where, css)
         font = self.config.get("font_source", {})
+        sizes = self.config.get("font_sizes", {})
         for at_rules, selector, body in css_blocks(css):
             self.check_colours(where, body)
             for decl in body.split(";"):
@@ -244,6 +256,7 @@ class Site:
                     v = value.strip().lower()
                     if not ("var(" in v or v.startswith(("inherit", "initial", "unset"))):
                         self.problem("look-one-font", where, f"{selector} {{{decl.strip()}}}")
+                self.check_font_size(where, selector, prop, value, sizes)
                 if prop == font.get("property") and not (where == font.get("file")):
                     self.problem(
                         "look-one-font", where, f"{prop} defined outside {font.get('file')}"
@@ -277,6 +290,30 @@ class Site:
                     f"{selector.strip()} outside @media (hover: hover)",
                 )
 
+    def check_font_size(self, where, selector, prop, value, sizes):
+        """Every font size is one of the three size properties (font_sizes)."""
+        tokens = sizes.get("properties", [])
+        v = value.strip().lower()
+        allowed = tuple(f"var({t})" for t in tokens)
+        if prop == "font-size":
+            if not (v.startswith(allowed) or v in ("inherit", "initial", "unset")):
+                self.problem(
+                    "look-three-sizes", where, f"{selector} {{font-size: {value.strip()}}}"
+                )
+        elif prop == "font":
+            rest = v
+            for a in allowed:
+                rest = rest.replace(a, "")
+            if FONT_SHORTHAND_SIZE.search(re.sub(r"var\([^)]*\)", "", rest)):
+                self.problem("look-three-sizes", where, f"{selector} {{font: {value.strip()}}}")
+        elif prop in tokens:
+            if where != sizes.get("file"):
+                self.problem(
+                    "look-three-sizes", where, f"{prop} defined outside {sizes.get('file')}"
+                )
+            else:
+                self.sizes_defined.add(prop)
+
     # Scripts and drawings.
 
     def check_js(self, where, js):
@@ -285,6 +322,9 @@ class Site:
             s = m.group(2)
             self.check_colours(where, s)
             self.check_characters(where, s)
+        for m in FONT_SIZE_SCRIPT.finditer(js):
+            if "var(--" not in m.group(1) and "inherit" not in m.group(1):
+                self.problem("look-three-sizes", where, m.group(0).strip())
         for m in FONT_SCRIPT.finditer(js):
             value = (m.group(1) or "").strip()
             if not value or not re.match(r"[\w.]*(siteFont|getPropertyValue|font\b)", value):
@@ -358,8 +398,21 @@ class Site:
 
     def run(self):
         self.wraps = False
+        self.sizes_defined = set()
         for rel, path in self.files(".css"):
             self.check_css(rel, path.read_text(encoding="utf-8"))
+        sizes = self.config.get("font_sizes", {})
+        if len(sizes.get("properties", [])) != FONT_SIZE_COUNT:
+            self.problem(
+                "look-three-sizes",
+                "design-check.json",
+                f"font_sizes must name {FONT_SIZE_COUNT} properties (large headings, small "
+                "headings, paragraph text)",
+            )
+        for prop in sorted(set(sizes.get("properties", [])) - self.sizes_defined):
+            self.problem(
+                "look-three-sizes", sizes.get("file", "stylesheets"), f"{prop} not defined"
+            )
         if not self.wraps:
             self.problem(
                 "browser-wrap", "stylesheets", "no overflow-wrap: anywhere or break-word on body"
