@@ -14,6 +14,6 @@ The owner's rule for every repository and every task: security comes first.
 - GitHub Actions: `permissions` set per workflow and job, read-only unless a job must write; no `pull_request_target` that checks out pull request code; pin third-party actions to a release tag or commit.
 - Dependencies: as few as possible, from the official registry, with Dependabot alerts on.
 - Collect the minimum data. No visitor data beyond what the owner chose to measure (`web-security.md`).
-- Any later login or payment: no passwords (single sign-on or passkeys only), two-factor authentication required, and card data handled only by the payment provider.
+- Any later login or payment: no passwords (single sign-on or passkeys only), two-factor authentication left to the single sign-on provider (the site adds no second factor of its own), and card data handled only by the payment provider.
 
 Websites add the rules in `web-security.md`.
